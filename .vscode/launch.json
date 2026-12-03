@@ -8,8 +8,9 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": true,
-      "cwd": "c:/MyParticleEngine",
-      "program": "c:/MyParticleEngine/build/Debug/outDebug",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/build/app.exe",
+      "preLaunchTask": "CMake: build",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [

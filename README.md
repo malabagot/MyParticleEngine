@@ -1,5 +1,5 @@
 # This is my particle engine
-Made using C++. Spatial hashing used to improve performance by 49x. Substepping used for improved physics. Fabrics and Fluid soon to be added.
+Made using C++. Spatial hashing used to improve performance by 119x at 10,000 particles. Substepping used for improved physics. Fabrics and Fluid soon to be added.
 Here are its current best features:
  - Verlet Integration
  - Stable Stacking
@@ -7,6 +7,29 @@ Here are its current best features:
  - Spawn balls by clicking
  - Air resistance
  - Inelastic Wall collisions
+ - Cache-friendly layout
+
+# Quick Summary of progress
+First version provided brute force + normal position and velocity calculation all in 1 file; it did 300ms per frame for 5000 balls.
+Current version uses verlet integration, spatial hashing with flat grid, substepping, cache friendly layout, CMake set up, benchmarking variant; it does 1.3ms per frame for 5000 balls. 
+
+## Building
+Needs CMake 3.20+, a C++20 compiler and git (raylib is downloaded automatically on first configure).
+
+```
+cmake -S . -B build
+cmake --build build
+```
+
+The executable is `build/app` (`build/app.exe` on Windows). With no build type given, single-config generators (Ninja, Makefiles) default to Release.
+
+Multi-config generators (Visual Studio, Xcode) choose the build type at build time, so add `--config Release`, otherwise you get a slow Debug build:
+
+```
+cmake --build build --config Release
+```
+
+To also build the (currently empty) tests, configure with `-DBUILD_TESTS=ON`, then run `ctest --test-dir build -C Release`. The `bench` target is built by default.
 
 
 ## Here is my first simulation, V1:
