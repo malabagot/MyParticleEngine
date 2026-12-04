@@ -51,6 +51,7 @@ FetchContent_MakeAvailable(raylib)
 # directory is PUBLIC so anything linking `physics` can write #include "physics.h".
 add_library(physics STATIC
     src/physics/config.cpp
+    src/physics/parallel.cpp
     src/physics/physics.cpp
     src/physics/spatialHasher.cpp
     src/physics/vec2.cpp

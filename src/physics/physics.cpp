@@ -4,8 +4,9 @@
 #include "particle.h"
 #include "vec2.h" 
 
-void verletIntegrationMover(std::vector<Particle>&particle_list, double dt) {
-    for (Particle &particle : particle_list){
+void verletIntegrationMover(std::vector<Particle>&particle_list, int begin, int end, double dt) { // only moves particles in the half-open range [begin, end)
+    for (int i = begin; i < end; i++){
+            Particle &particle = particle_list[i];
             Vec2 temp = particle.currentPosition;
             particle.currentPosition = particle.currentPosition + (particle.currentPosition - particle.previousPosition)*dampingCoefficient + particle.acceleration * dt * dt;
             particle.previousPosition = temp;
@@ -32,8 +33,9 @@ void particleBallCollisions(std::vector<Particle>&particle_list, int i, int j) {
 
 }
 
-void particleWallCollisions(std::vector<Particle>&particle_list) {
-    for (Particle &particle : particle_list){
+void particleWallCollisions(std::vector<Particle>&particle_list, int begin, int end) { // only checks particles in the half-open range [begin, end)
+    for (int i = begin; i < end; i++){
+            Particle &particle = particle_list[i];
             /*collision checker for the walls*/
             Vec2 gap = particle.currentPosition - particle.previousPosition;
             // Floor checker

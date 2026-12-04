@@ -36,7 +36,7 @@ void reconstructSpatialGrid (spatialGrid&screenGrid, std::vector<Particle>&parti
         if (row >= screenGrid.totalRows) row = screenGrid.totalRows - 1;
         if (column < 0) column = 0;
         if (column >= screenGrid.totalColumns) column = screenGrid.totalColumns - 1;
-        int cell = row*screenGrid.totalColumns + column;
+        int cell = column*screenGrid.totalRows + row; // column-major: cells in the same column sit next to each other, so a strip of columns is one block of particle_list
 
         particle_list[i].currentRow = row; // store the cell on the particle so the 9 cell check can use it
         particle_list[i].currentColumn = column;
@@ -64,7 +64,7 @@ void reconstructSpatialGrid (spatialGrid&screenGrid, std::vector<Particle>&parti
         nextFreeSlot.resize(tempList.size()); // as we fill the sorted list, we must be able to see how many of the particles have been added to the cell already
 
         for (int i=0; i < static_cast<int>(particle_list.size());i++){ //for all particles
-            int cell = particle_list[i].currentRow*screenGrid.totalColumns + particle_list[i].currentColumn; //calculate that particles cell index
+            int cell = particle_list[i].currentColumn*screenGrid.totalRows + particle_list[i].currentRow; //calculate that particles cell index
             temporary_particle_list[screenGrid.cumulativeCellList[cell] + nextFreeSlot[cell]] = particle_list[i]; // put the particle in the next free slot of its cell
             nextFreeSlot[cell] ++;
         };
@@ -92,8 +92,8 @@ void compute9ClosestCellsBalls(std::vector<Particle>&particle_list, spatialGrid&
 };
 */
 
-void compute9ClosestCellsBalls(std::vector<Particle>&particle_list, spatialGrid&screenGrid){ //checks for all balls if there are balls in the closest 9 grid cells and calls particleBallCollisions if there is
-    for (int mainParticleIndex = 0; mainParticleIndex < static_cast<int>(particle_list.size()); mainParticleIndex++){ //for every particle
+void compute9ClosestCellsBalls(std::vector<Particle>&particle_list, spatialGrid&screenGrid, int begin, int end){ //for every particle in the half-open range [begin, end), checks the closest 9 grid cells and calls particleBallCollisions on any balls there
+    for (int mainParticleIndex = begin; mainParticleIndex < end; mainParticleIndex++){ //only particles in the range. neighbours can be outside it (that is fine, see even/odd strips in parallel.cpp)
         Particle&particle = particle_list[mainParticleIndex];
 
         for(int rowOffset=-1; rowOffset < 2; rowOffset++){ // this combined with next line checks all 9 closest cells
@@ -102,7 +102,7 @@ void compute9ClosestCellsBalls(std::vector<Particle>&particle_list, spatialGrid&
                 int neighbourColumn = particle.currentColumn + columnOffset;
 
                 if(neighbourRow >= 0 && neighbourRow < screenGrid.totalRows && neighbourColumn >= 0 && neighbourColumn < screenGrid.totalColumns){ //skip cells outside the grid
-                    int cell = neighbourRow*screenGrid.totalColumns + neighbourColumn;
+                    int cell = neighbourColumn*screenGrid.totalRows + neighbourRow;
                     int cellStart = screenGrid.cumulativeCellList[cell];   // where this cell's particles start in particle_list
                     int cellEnd = screenGrid.cumulativeCellList[cell + 1]; // where the next cell starts (so this cell ends)
 

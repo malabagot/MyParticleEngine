@@ -1,3 +1,9 @@
+# NOTES
+ - At 1 thread, it runs 4800 balls at 60fps (faster somehow??)
+ - At 4 threads, it runs 3400 balls are 60fps (slower, probably from crazy overhead, need to add threadpooling and run on stronger computer to make use of the multi threading)
+ - Spatial Grid changed - Column data is now contiguous rather than row data (changed via the equation)
+ - Regardless of threads, system explodes very easily into fuzz, probably from colum by column computation being less logically sensical than row by row and support goes from bottom up
+ - Heres how the multi-threading phasing actually works: you specify number of threads to be used (basically number of cores). The spatial grid is decomposed into column strips. Amount of strips is double the amount of threads. Strips are all the same size, however if things dont divide evenly it spreads leftover in the first strips. half of the strips are computed at a time. First the even ones, then the odd ones. This avoid data races assuming that each strip is atleast 2 rows large because then the grid collision checker cant spread into other even strips. lets say there was 100 colums and 10 threads. This would divide the columns into 20 strips, each 5 columns thick, the compute the STRIPS NOT THE COLUMNS that are numbered evenly. Then do the same for the odd only after the 10 threads have finished computing the 10 even strips and .join back into the threads array.
 # This is my particle engine
 Made using C++. Spatial hashing used to improve performance by 119x at 10,000 particles. Substepping used for improved physics. Fabrics and Fluid soon to be added.
 Here are its current best features:

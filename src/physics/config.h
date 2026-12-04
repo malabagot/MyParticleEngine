@@ -14,3 +14,4 @@ double WorldToScreenX(double x);
 double WorldToScreenY(double y);
 
 extern bool useSpatialHashing; // true = spatial hashing, false = brute force (for benchmarking)
+extern int numThreads; // how many threads the physics steps are split across (1 = single-threaded)
