@@ -101,7 +101,7 @@ To also build the (currently empty) tests, configure with `-DBUILD_TESTS=ON`, th
 - **Timing:** `std::chrono::steady_clock` around the physics step only (rendering removed for benchmarking). Timing averaged using 100 samples over 10 seconds
 - **Spawning:** balls spawned by code, not longer by clicking, for the sake of benchmarking aswell.
 
-### Brute force vs spatial grid (80 × 80 world)
+### Investigating Brute force vs V3 (Spatial Hashing)
 
 | Balls | Brute force (ms/frame) | Grid (ms/frame) | Speedup |
 |------:|-----------------------:|----------------:|--------:|
@@ -111,25 +111,9 @@ To also build the (currently empty) tests, configure with `-DBUILD_TESTS=ON`, th
 
 Brute force scales roughly as O(n²), which I predicted: 2.5× more balls cost 5.7× more time (O(n²) would be 6.25×), and 2× more balls cost 4.2× more time (O(n²) would be 4×). Above 5,000 balls brute force fell below 4 FPS, so it was stopped.
 
-### Grid scaling (80 × 80 world)
+### Experiment: 800 × 800 unit world (8000 × 8000 px) (V3)
 
-| Balls | ms/frame | µs per ball | Area covered |
-|------:|---------:|------------:|-------------:|
-| 1,000 | 1.92 | 1.92 | 0.5% |
-| 2,500 | 3.30 | 1.32 | 1.2% |
-| 5,000 | 5.82 | 1.16 | 2.5% |
-| 10,000 | 10.78 | **1.08** | 4.9% |
-| 25,000 | 31.67 | 1.27 | 12% |
-| 50,000 | 93.10 | 1.86 | 25% |
-| 75,000 | 183.71 | 2.45 | 37% |
-| 100,000 | 308.52 | 3.09 | 49% |
-
-- **Up to 10k:** cost per ball *falls*, because the overhead of clearing the grid is spread between more balls.
-- **Above 10k:** cost per ball *rises*, so scaling is worse than linear. I guessed that the increased density of balls meant the benefit of my spatial hashing was smaller because the cells would be looped over more. I tested this by increaseing the world size to effectly decrease density.
-
-### Experiment: 800 × 800 unit world (8000 × 8000 px)
-
-| Balls | ms/frame | µs per ball (excluding ~105 ms overhead) | Same N in 80 × 80 world |
+| Balls | ms/frame | µs per ball (excluding ~105 ms overhead) | µs per ball, same N in 80 × 80 world |
 |------:|---------:|-----------------------------------------:|------------------------:|
 | 1,000 | 105.56 | Too Noisy | 1.92 |
 | 2,500 | 103.31 | Too Noisy | 1.32 |
@@ -139,12 +123,29 @@ Brute force scales roughly as O(n²), which I predicted: 2.5× more balls cost 5
 | 50,000 | 167.44 | 1.25 | 1.86 |
 | 75,000 | 209.18 | 1.39 | 2.45 |
 
+- **Up to 10k (80 × 80 world):** cost per ball *falls*, because the overhead of clearing the grid is spread between more balls.
+- **Above 10k (80 × 80 world):** cost per ball *rises*, so scaling is worse than linear. I guessed that the increased density of balls meant the benefit of my spatial hashing was smaller because the cells would be looped over more. I tested this by increaseing the world size to effectly decrease density.
 - Also tested 8000x8000 using brute force. its results effectively stayed the same as when the world was 800x800px. I pressume this is because brute forcing has no grid so increasing world size does not increase computation.
 
 **Findings**
 1. **A uniform grid costs O(N + cells), not O(N).** The large world has 4,000 × 4,000 = 16M cells (which is already 384 MB of empty `std::vector`s). Clearing them every substep costs about **~104 ms per frame**. One of my runs crashed saying `std::bad_alloc` (out of memory) when i attempted to run a 80000x80000 world.
 2. **Density caused the slowdown, not particle count.** In the large world the pile is shallow,and the cost per ball stays roughly flat (~1.3 µs) from 10k to 75k, so the grid itself scales linearly. In the small world the pile becomes deep and compressed, so theres more local cells containing balls and more balls in each cell, making the spatial hashing slow down from how many loops it has to do.
 3. **Brute force was unaffected by world size** (it has no grid), which confirms the overhead comes from the grid.
+
+### V3 vs V5 (80 × 80 world)
+
+| Balls | V3 ms/frame | V3 µs/ball | V5 1 thread (ms) | µs/ball | V5 2 threads (ms) | µs/ball | V5 4 threads (ms) | µs/ball |
+|------:|------------:|-----------:|-----------------:|--------:|------------------:|--------:|------------------:|--------:|
+| 1,000 | 1.92 | 1.92 | 3.23 | 3.23 | 3.11 | 3.11 | 4.81 | 4.81 |
+| 2,500 | 3.30 | 1.32 | 2.42 | 0.97 | 3.77 | 1.51 | 14.19 | 5.68 |
+| 5,000 | 5.82 | 1.16 | 3.06 | 0.61 | 3.31 | 0.66 | 4.69 | 0.94 |
+| 10,000 | 10.78 | 1.08 | 4.50 | 0.45 | 4.41 | 0.44 | 5.67 | 0.57 |
+| 25,000 | 31.67 | 1.27 | 7.22 | 0.29 | 6.97 | 0.28 | 8.11 | 0.32 |
+| 50,000 | 93.10 | 1.86 | 12.93 | 0.26 | 11.43 | 0.23 | 11.87 | 0.24 |
+| 75,000 | 183.71 | 2.45 | 19.01 | 0.25 | 16.09 | 0.21 | 15.26 | 0.20 |
+| 100,000 | 308.52 | 3.09 | 24.46 | 0.24 | 19.50 | 0.20 | 17.87 | 0.18 |
+
+- V5 columns: multithreaded version (column-strip collisions, flat grid), headless, 80 × 80 world, ball radius 0.1, 2 substeps, `-O3` Release build, same N100 laptop. Single run each; the 1,000 (1 thread) and 2,500 (4 threads) results look like noise.
 
 # Thoughts
  - Spatial hashing especially useful for larger numbers of balls. Collision checks stay linear now (O(n) probably about 9n), whereas before they were quadratic as every ball checked collisions with every other ball, but now its around 8 at most.
@@ -156,7 +157,7 @@ Brute force scales roughly as O(n²), which I predicted: 2.5× more balls cost 5
  - The most satisfying part was when i identified this problem: Fast particles hitting a bed of other particles would trampoline back up, with almost all momentum conserved, whereas slow particles settled realistically. I realised this must be because the faster balls travel so quick that they travel very far into the pile in a single frame because of their velocity, and since rebound is proportional to ball overlap, it caused the balls to bounce back further than they should. This is how i learnt about the benefit of substepping.
 
 # What I want to add next
- - finish multithreading to make better use of CPU
+ - Add thread pools to reduce multithrreading overhead
  - I could effectively halve processing time for ball collisions. if ball A checks collisions with ball B, ball B also checks collisions with ball A, when it doesnt need to because only 1 needs to be computed for both bounces to occur
  - Make wall collisions also use spatial hashing
  - Big visual changes like friction between balls, ropes, fabric, dynamic gravity and more other optimisation if possible.
