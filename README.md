@@ -95,12 +95,12 @@ To also build the (currently empty) tests, configure with `-DBUILD_TESTS=ON`, th
 ![Gif Not loaded](media/Animation6.gif)
 
 ### Performance with -02
-- 60 fps at 3300 balls
-- 30 fps at 8450 balls
+- 60 fps at WAIT FOR LAPTOP CHARGER
+- 30 fps at WAIT FOR LAPTOP CHARGER
  
 ### Details
-- spatial hashing grid overhauled to use cache friendly ordered particle list and cumulative cell list rather than nested vector array
-- custom vector operations made inline in header instead of h to stop main.cpp calling vec2.h
+- multithreading now used on verlet integration mover, wall collisions and ball collisions. no thread pooling
+- example in give uses 4 threads, which has massive overhead at the low ball numbers you see on rendered runs such as the gif
 
 ## Benchmarks
 
