@@ -91,6 +91,17 @@ To also build the (currently empty) tests, configure with `-DBUILD_TESTS=ON`, th
 - spatial hashing grid overhauled to use cache friendly ordered particle list and cumulative cell list rather than nested vector array
 - custom vector operations made inline in header instead of h to stop main.cpp calling vec2.h
 
+## Here is V5:
+![Gif Not loaded](media/Animation6.gif)
+
+### Performance with -02
+- 60 fps at 3300 balls
+- 30 fps at 8450 balls
+ 
+### Details
+- spatial hashing grid overhauled to use cache friendly ordered particle list and cumulative cell list rather than nested vector array
+- custom vector operations made inline in header instead of h to stop main.cpp calling vec2.h
+
 ## Benchmarks
 
 ### Setup
